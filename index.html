@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shu & La Grosse Dame</title>
+
+<style>
+
+body{
+margin:0;
+padding:10px;
+font-family:Arial, sans-serif;
+background:#0b0b15;
+color:white;
+display:flex;
+justify-content:center;
+align-items:center;
+min-height:100vh;
+text-align:center;
+flex-direction:column;
+}
+
+button{
+padding:15px 20px;
+margin:10px;
+font-size:18px;
+border-radius:10px;
+width:80%;
+max-width:300px;
+border:none;
+background:#1e1e3f;
+color:white;
+}
+
+button:active{
+transform:scale(0.97);
+}
+
+img{
+max-width:90%;
+height:auto;
+border-radius:15px;
+}
+
+</style>
+</head>
+<body>
+
+<div id="app"></div>
+
+<script>
+
+let horrorMusic = new Audio("horror.mp3");
+horrorMusic.loop = true;
+horrorMusic.volume = 0.5;
+
+let victoryMusic = new Audio("victory.mp3");
+let loseMusic = new Audio("lose.mp3");
+
+function stopAllMusic(){
+horrorMusic.pause();
+horrorMusic.currentTime = 0;
+}
+
+const app = document.getElementById("app");
+
+/* ===== GAME STATE ===== */
+
+let gameMode = "intro";
+
+let player = {
+life: 100,
+energy: 50
+};
+
+function renderHUD(){
+return `
+<div style="position:absolute;top:10px;width:100%;display:flex;justify-content:space-around;">
+<div>❤️ ${player.life}</div>
+<div>⚡ ${player.energy}</div>
+</div>
+`;
+}
+
+/* ===== RENDER CENTRAL ===== */
+
+function render(){
+
+if(gameMode === "intro") renderIntro();
+if(gameMode === "quiz") renderQuiz();
+if(gameMode === "astro") renderAstro();
+if(gameMode === "mario") renderMario();
+if(gameMode === "quiz2") renderQuiz2();
+if(gameMode === "maze") renderMaze();
+if(gameMode === "boss") renderBoss();
+if(gameMode === "victory") renderVictory();
+if(gameMode === "end") renderEnd();
+
+}
+
+/* ===== INTRO ===== */
+
+function renderIntro(){
+app.innerHTML = `
+<h1>🎮 Shu & La Grosse Dame</h1>
+<p>💖 Pour Shu</p>
+<button onclick="startQuiz()">Commencer</button>
+`;
+}
+
+function startQuiz(){
+gameMode = "quiz";
+render();
+}
+
+/* ===== QUIZ PLACEHOLDER ===== */
+
+let quizStep = 0;
+
+const quizScenes = [
+
+{
+question:"😤 Pourquoi t’es méchant ?",
+choices:[
+{text:"😇 J’suis mignon", life:10, energy:0},
+{text:"😴 Fatigué", life:5, energy:0},
+{text:"😏 T’abuses", life:-5, energy:0},
+{text:"🙈 ...", life:-10, energy:0}
+]
+},
+
+{
+question:"🍝 On mange quoi ?",
+choices:[
+{text:"👨‍🍳 Je cuisine", life:0, energy:10},
+{text:"🍕 On commande", life:0, energy:5},
+{text:"🥣 Céréales", life:0, energy:-5},
+{text:"😈 Déjà mangé", life:0, energy:-10}
+]
+},
+
+{
+question:"🚿 La fenêtre ouverte ?",
+choices:[
+{text:"🥺 Pardon", life:10, energy:0},
+{text:"😏 Pour aérer", life:5, energy:0},
+{text:"😇 Pas moi", life:-5, energy:0},
+{text:"❄️ J’aime le froid", life:-10, energy:0}
+]
+},
+
+{
+question:"🧦 Les chaussettes ?",
+choices:[
+{text:"❤️ Je change", life:10, energy:0},
+{text:"😅 Presque propres", life:5, energy:0},
+{text:"😏 Ça passe", life:-5, energy:0},
+{text:"🌍 Écolo", life:-10, energy:0}
+]
+}
+
+];
+
+function renderQuiz(){
+
+let scene = quizScenes[quizStep];
+
+app.innerHTML = `
+${renderHUD()}
+<h2>${scene.question}</h2>
+<div id="choices"></div>
+`;
+
+const container = document.getElementById("choices");
+
+scene.choices.forEach(choice => {
+
+let btn = document.createElement("button");
+btn.innerText = choice.text;
+btn.onclick = () => applyChoice(choice);
+container.appendChild(btn);
+
+});
+}
+
+function applyChoice(choice){
+
+player.life += choice.life;
+player.energy += choice.energy;
+
+if(player.life > 100) player.life = 100;
+if(player.energy > 100) player.energy = 100;
+
+if(player.life <= 0){
+gameMode = "end";
+render();
+return;
+}
+
+quizStep++;
+
+if(quizStep >= quizScenes.length){
+quizStep = 0;
+gameMode = "astro";
+render();
+return;
+}
+
+renderQuiz();
+}
+
+/* ===== ASTRO PLACEHOLDER ===== */
+
+/* ===== ASTRO SYSTEM ===== */
+
+const gridSize = 9;
+const cellSize = 40;
+
+let playerPos = {x:0,y:8};
+let hasKey = false;
+
+let exitPos = {x:4,y:4};
+let keyPos = {x:7,y:1};
+
+let enemies = [
+{x:2,y:6,name:"Gandoulf"},
+{x:6,y:3,name:"Mimi"}
+];
+
+let holes = [
+{x:3,y:4},
+{x:5,y:4}
+];
+
+let energies = [
+{x:2,y:2},
+{x:6,y:6}
+];
+
+function renderAstro(){
+
+app.innerHTML = `
+${renderHUD()}
+<h2>🌌 Astro Chats</h2>
+
+<div id="space"></div>
+
+<div style="margin-top:15px;">
+<button onclick="move(0,-1)">⬆️</button><br>
+<button onclick="move(-1,0)">⬅️</button>
+<button onclick="move(1,0)">➡️</button><br>
+<button onclick="move(0,1)">⬇️</button>
+</div>
+`;
+
+drawGrid();
+}
+
+function drawGrid(){
+
+const space = document.getElementById("space");
+
+space.style.position="relative";
+space.style.width=(gridSize*cellSize)+"px";
+space.style.height=(gridSize*cellSize)+"px";
+space.style.margin="10px auto";
+space.style.background="#111";
+space.innerHTML="";
+
+for(let y=0;y<gridSize;y++){
+for(let x=0;x<gridSize;x++){
+
+let cell = document.createElement("div");
+
+cell.style.position="absolute";
+cell.style.left=(x*cellSize)+"px";
+cell.style.top=(y*cellSize)+"px";
+cell.style.width=cellSize+"px";
+cell.style.height=cellSize+"px";
+cell.style.display="flex";
+cell.style.alignItems="center";
+cell.style.justifyContent="center";
+
+let dist = Math.abs(playerPos.x-x)+Math.abs(playerPos.y-y);
+
+if(dist>2){
+cell.style.background="black";
+space.appendChild(cell);
+continue;
+}
+
+if(x===exitPos.x && y===exitPos.y) cell.textContent="⭐";
+
+if(!hasKey && x===keyPos.x && y===keyPos.y) cell.textContent="🔑";
+
+holes.forEach(h=>{
+if(h.x===x && h.y===y) cell.textContent="🕳️";
+});
+
+enemies.forEach(e=>{
+if(e.x===x && e.y===y) cell.textContent="🐈";
+});
+
+energies.forEach(e=>{
+if(e.x===x && e.y===y) cell.textContent="⚡";
+});
+
+if(playerPos.x===x && playerPos.y===y) cell.textContent="🚀";
+
+space.appendChild(cell);
+
+}
+}
+}
+
+function move(dx,dy){
+
+let nx = playerPos.x + dx;
+let ny = playerPos.y + dy;
+
+if(nx<0||ny<0||nx>=gridSize||ny>=gridSize) return;
+
+player.energy--;
+
+if(player.energy<=0){
+gameMode="end";
+render();
+return;
+}
+
+playerPos = {x:nx,y:ny};
+
+checkAstro();
+drawGrid();
+}
+
+function checkAstro(){
+
+holes.forEach(h=>{
+if(h.x===playerPos.x && h.y===playerPos.y){
+alert("🕳️ Trou noir !");
+gameMode="end";
+render();
+}
+});
+
+enemies.forEach(e=>{
+if(e.x===playerPos.x && e.y===playerPos.y){
+player.life -= 15;
+alert("😼 "+e.name+" attaque !");
+}
+});
+
+energies.forEach(e=>{
+if(e.x===playerPos.x && e.y===playerPos.y){
+player.energy += 10;
+e.x=-1;
+}
+});
+
+if(playerPos.x===keyPos.x && playerPos.y===keyPos.y){
+hasKey = true;
+alert("🔑 Clé trouvée !");
+}
+
+if(playerPos.x===exitPos.x && playerPos.y===exitPos.y){
+
+if(!hasKey){
+alert("🚪 Il faut la clé 😏");
+return;
+}
+
+gameMode="mario";
+render();
+}
+}
+
+/* ===== MARIO HORIZONTAL SIMPLE ===== */
+
+let marioX = 20;
+let marioY = 220;
+let marioGround = 220;
+let marioJumping = false;
+
+let obstacles = [
+{x:150,y:220,width:40,height:40},
+{x:260,y:220,width:40,height:40}
+];
+
+let marioEnemy = {
+x:350,
+y:220,
+width:40,
+height:40,
+direction:1
+};
+
+let marioGoal = {x:500,y:220,width:40,height:40};
+
+function renderMario(){
+
+app.innerHTML = `
+${renderHUD()}
+<h2>🌿 Monde Horizontal</h2>
+
+<div id="marioWorld"></div>
+
+<div style="margin-top:15px;">
+<button onclick="moveHorizontal(-20)">⬅️</button>
+<button onclick="jump()">⬆️</button>
+<button onclick="moveHorizontal(20)">➡️</button>
+<button onclick="slide()">⬇️</button>
+</div>
+`;
+
+drawMarioWorld();
+}
+
+function drawMarioWorld(){
+
+function moveEnemy(){
+
+marioEnemy.x += 2 * marioEnemy.direction;
+
+if(marioEnemy.x > 520) marioEnemy.direction = -1;
+if(marioEnemy.x < 250) marioEnemy.direction = 1;
+
+}
+
+const world = document.getElementById("marioWorld");
+
+world.style.position="relative";
+world.style.width="600px";
+world.style.height="260px";
+world.style.margin="10px auto";
+world.style.background="#77cc55";
+world.innerHTML="";
+
+/* Sol */
+let ground = document.createElement("div");
+ground.style.position="absolute";
+ground.style.bottom="0";
+ground.style.width="100%";
+ground.style.height="40px";
+ground.style.background="#553311";
+world.appendChild(ground);
+
+/* Obstacles */
+obstacles.forEach(o=>{
+let block=document.createElement("div");
+block.style.position="absolute";
+block.style.left=o.x+"px";
+block.style.top=o.y+"px";
+block.style.width=o.width+"px";
+block.style.height=o.height+"px";
+block.textContent="🌱";
+block.style.fontSize="30px";
+block.style.background="transparent";
+world.appendChild(block);
+});
+
+/* Ennemi */
+let enemy=document.createElement("div");
+enemy.style.position="absolute";
+enemy.style.left=marioEnemy.x+"px";
+enemy.style.top=marioEnemy.y+"px";
+enemy.style.width="40px";
+enemy.style.height="40px";
+enemy.textContent="🐈";
+enemy.style.fontSize="30px";
+enemy.style.background="transparent";
+world.appendChild(enemy);
+
+/* Goal */
+let goal=document.createElement("div");
+goal.style.position="absolute";
+goal.style.left=marioGoal.x+"px";
+goal.style.top=marioGoal.y+"px";
+goal.style.width="40px";
+goal.style.height="40px";
+goal.textContent="⭐";
+goal.style.fontSize="30px";
+goal.style.background="transparent";
+world.appendChild(goal);
+
+/* Joueur */
+let playerDiv=document.createElement("div");
+playerDiv.style.position="absolute";
+playerDiv.style.left=marioX+"px";
+playerDiv.style.top=marioY+"px";
+playerDiv.style.width="40px";
+playerDiv.style.height="40px";
+playerDiv.textContent="🧍";
+playerDiv.style.fontSize="30px";
+playerDiv.style.background="transparent";
+world.appendChild(playerDiv);
+
+}
+
+function moveHorizontal(amount){
+
+let newX = marioX + amount;
+
+if(newX < 0) return;
+if(newX > 560) return;
+
+/* Collision obstacles */
+for(let o of obstacles){
+
+let horizontalCollision =
+newX < o.x + o.width &&
+newX + 40 > o.x;
+
+let isOnGround = marioY >= marioGround;
+
+if(horizontalCollision && isOnGround){
+return;
+}
+}
+
+marioX = newX;
+
+checkMarioCollision();
+drawMarioWorld();
+}
+
+function jump(){
+
+if(marioJumping) return;
+
+marioJumping = true;
+
+let jumpHeight = 80;
+
+marioY = marioGround - jumpHeight;
+drawMarioWorld();
+
+setTimeout(()=>{
+marioY = marioGround;
+marioJumping = false;
+drawMarioWorld();
+},400);
+
+}
+
+function slide(){
+moveHorizontal(10);
+}
+
+function checkMarioCollision(){
+
+/* Ennemi */
+if(marioX < marioEnemy.x + 40 &&
+marioX + 40 > marioEnemy.x){
+player.life -= 10;
+alert("🐈 Aïe !");
+}
+
+/* Goal */
+if(marioX < marioGoal.x + 40 &&
+marioX + 40 > marioGoal.x){
+alert("⭐ Niveau terminé !");
+gameMode="quiz2";
+render();
+}
+
+if(player.life<=0){
+alert("💀 Shu est tombé...");
+gameMode="end";
+render();
+}
+}
+
+/* ===== QUIZ 2 ===== */
+
+let quiz2Step = 0;
+
+const quiz2Scenes = [
+
+{
+question:"🎵 Quelle est ma musique préférée ?",
+choices:[
+{text:"🎶 Disney", correct:true},
+{text:"🎧 Rap", correct:false},
+{text:"🎸 Rock", correct:false},
+{text:"🎹 Classique", correct:false}
+]
+},
+
+{
+question:"🏰 Quel est mon Disney préféré ?",
+choices:[
+{text:"Atlantide", correct:true},
+{text:"La Belle et la Bête", correct:true},
+{text:"Tarzan", correct:true},
+{text:"La Planète au Trésor", correct:true}
+]
+},
+
+{
+question:"🍟 Mon plat préféré ?",
+choices:[
+{text:"Pizza", correct:false},
+{text:"Pâtes", correct:false},
+{text:"Frites", correct:true},
+{text:"Burger", correct:false}
+]
+},
+
+{
+question:"🎨 Ma couleur préférée ?",
+choices:[
+{text:"Rouge", correct:false},
+{text:"Bleu", correct:false},
+{text:"Jaune", correct:true},
+{text:"Noir", correct:false}
+]
+}
+
+];
+
+function renderQuiz2(){
+
+let scene = quiz2Scenes[quiz2Step];
+
+app.innerHTML = `
+${renderHUD()}
+<h2>${scene.question}</h2>
+<div id="choices"></div>
+`;
+
+const container = document.getElementById("choices");
+
+scene.choices.forEach(choice => {
+
+let btn = document.createElement("button");
+btn.innerText = choice.text;
+btn.onclick = () => applyChoice2(choice);
+container.appendChild(btn);
+
+});
+}
+
+function applyChoice2(choice){
+
+if(choice.correct){
+player.life += 10;
+alert("✅ Bonne réponse !");
+}else{
+player.life -= 10;
+alert("❌ Mauvaise réponse !");
+}
+
+if(player.life > 100) player.life = 100;
+
+quiz2Step++;
+
+if(player.life <= 0){
+gameMode="end";
+render();
+return;
+}
+
+if(quiz2Step >= quiz2Scenes.length){
+quiz2Step = 0;
+gameMode="maze";
+render();
+return;
+}
+
+renderQuiz2();
+}
+
+/* ===== MAZE ===== */
+
+const mazeSize = 8;
+let mazePlayer = {x:1,y:7};
+let mazeExit = {x:6,y:1};
+let mazeHeart = {x:3,y:6};
+let hasHeart = false;
+
+let mazePath = [
+
+/* Chemin principal */
+{x:1,y:7},
+{x:1,y:6},
+{x:2,y:6},
+{x:3,y:6},  // ❤️ ici
+{x:3,y:5},
+{x:3,y:4},
+{x:4,y:4},
+{x:5,y:4},
+{x:5,y:3},
+{x:5,y:2},
+{x:6,y:2},
+{x:6,y:1}   // ⭐ ici
+
+];
+
+function renderMaze(){
+
+stopAllMusic();
+horrorMusic.play();
+
+app.innerHTML = `
+${renderHUD()}
+<h2>🧠 Labyrinthe Final</h2>
+
+<div id="mazeGrid"></div>
+
+<div style="margin-top:15px;">
+<button onclick="moveMaze(0,-1)">⬆️</button><br>
+<button onclick="moveMaze(-1,0)">⬅️</button>
+<button onclick="moveMaze(1,0)">➡️</button><br>
+<button onclick="moveMaze(0,1)">⬇️</button>
+</div>
+`;
+
+drawMaze();
+}
+
+function drawMaze(){
+
+const grid = document.getElementById("mazeGrid");
+
+grid.style.position="relative";
+grid.style.width=(mazeSize*40)+"px";
+grid.style.height=(mazeSize*40)+"px";
+grid.style.margin="10px auto";
+grid.style.background="#222";
+grid.innerHTML="";
+
+for(let y=0;y<mazeSize;y++){
+for(let x=0;x<mazeSize;x++){
+
+let cell = document.createElement("div");
+
+cell.style.position="absolute";
+cell.style.left=(x*40)+"px";
+cell.style.top=(y*40)+"px";
+cell.style.width="40px";
+cell.style.height="40px";
+cell.style.display="flex";
+cell.style.alignItems="center";
+cell.style.justifyContent="center";
+
+let dist = Math.abs(mazePlayer.x - x) + Math.abs(mazePlayer.y - y);
+
+if(dist > 2){
+cell.style.background="black";
+grid.appendChild(cell);
+continue;
+}
+
+let isPath = mazePath.some(p => p.x===x && p.y===y);
+
+if(!isPath){
+cell.textContent="🧱";
+}
+
+if(x===mazeExit.x && y===mazeExit.y){
+cell.textContent="⭐";
+}
+
+if(!hasHeart && x===mazeHeart.x && y===mazeHeart.y){
+cell.textContent="❤️";
+}
+if(mazePlayer.x===x && mazePlayer.y===y){
+cell.textContent="🧍";
+}
+
+grid.appendChild(cell);
+
+}
+}
+}
+
+function moveMaze(dx,dy){
+
+let nx = mazePlayer.x + dx;
+let ny = mazePlayer.y + dy;
+
+if(nx<0||ny<0||nx>=mazeSize||ny>=mazeSize) return;
+
+/* Collision murs */
+let isPath = mazePath.some(p => p.x===nx && p.y===ny);
+
+if(!isPath){
+return;
+}
+
+mazePlayer = {x:nx,y:ny};
+
+if(nx===mazeHeart.x && ny===mazeHeart.y){
+hasHeart = true;
+alert("❤️ Cœur récupéré !");
+}
+
+player.energy--;
+
+if(player.energy <= 0){
+alert("💀 Perdu dans le labyrinthe...");
+gameMode="end";
+render();
+return;
+}
+
+if(nx===mazeExit.x && ny===mazeExit.y){
+
+if(!hasHeart){
+alert("🚪 Il faut d'abord récupérer le ❤️ !");
+return;
+}
+
+alert("🏆 Shu a survécu à tout !");
+gameMode="boss";
+render();
+return;
+}
+
+drawMaze();
+}
+
+/* ===== BOSS MODE ===== */
+
+let bossIndex = 0;
+
+let bosses = [
+{img:"chat1.jpg", name:"Moumou", hp:30},
+{img:"chat2.jpg", name:"Dodor", hp:30},
+{img:"chat3.jpg", name:"Mimi", hp:30},
+{img:"chat4.jpg", name:"Toutoune", hp:30},
+{img:"chat5.jpg", name:"Dobby'nours", hp:30},
+{img:"chat6.jpg", name:"Gandoulf", hp:30},
+{img:"boss1.jpg", name:"LA GROSSE DAME 👑", hp:90}
+];
+
+let currentBossHP = 0;
+let currentBossMaxHP = 0;
+
+function renderBoss(){
+
+let current = bosses[bossIndex];
+
+/* Si c’est le début d’un nouveau boss */
+if(currentBossHP === 0){
+currentBossHP = current.hp;
+}
+
+app.innerHTML = `
+${renderHUD()}
+<h2>⚔️ Combat contre ${current.name}</h2>
+
+<img src="${current.img}" style="width:200px;border-radius:15px;margin:10px;">
+
+<p>❤️ Boss : ${currentBossHP}</p>
+<p>❤️ Shu : ${player.life}</p>
+
+<button onclick="attackBoss()">⚔️ Attaque carresses</button>
+<button onclick="heavyAttack()">💥 Attaque spéciale bisous</button>
+<button onclick="heal()">💚 Soin (10⚡)</button>
+`;
+
+}
+
+function attackBoss(){
+
+let damage = 12;
+let bossDamage = 6;
+
+currentBossHP -= damage;
+player.life -= bossDamage;
+
+player.energy += 5;
+if(player.energy > 100) player.energy = 100;
+
+checkBossState();
+}
+
+function heavyAttack(){
+
+if(player.energy < 15){
+alert("⚡ Pas assez d'énergie !");
+return;
+}
+
+player.energy -= 15;
+
+let damage = 25;
+let bossDamage = 10;
+
+currentBossHP -= damage;
+player.life -= bossDamage;
+
+player.energy += 5;
+if(player.energy > 100) player.energy = 100;
+
+checkBossState();
+}
+
+function heal(){
+
+if(player.energy < 10){
+alert("⚡ Pas assez d'énergie !");
+return;
+}
+
+player.energy -= 10;
+player.life += 15;
+
+if(player.life > 100){
+player.life = 100;
+}
+
+player.energy += 5;
+if(player.energy > 100) player.energy = 100;
+
+renderBoss();
+}
+
+function checkBossState(){
+
+if(player.life <= 0){
+alert("💀 Shu est tombé au combat...");
+stopAllMusic();
+loseMusic.play();
+gameMode="end";
+render();
+return;
+}
+
+if(currentBossHP <= 0){
+
+bossIndex++;
+
+if(bossIndex >= bosses.length){
+gameMode="victory";
+render();
+return;
+}
+
+currentBossHP = 0;
+alert("😼 Nouveau combat !");
+}
+
+renderBoss();
+}
+
+/* ===== VICTORY SCREEN ===== */
+
+function renderVictory(){
+
+stopAllMusic();
+victoryMusic.play();
+
+app.innerHTML = `
+<div style="text-align:center; padding:20px;">
+
+<h1 style="font-size:40px;">🎆 VICTOIRE 🎆</h1>
+
+<img src="final.jpg" style="width:300px;border-radius:20px;margin:20px;">
+
+<h2>Félicitations Shu...</h2>
+<h2>Tu m'aimes !!! 💕</h2>
+
+<p>Après avoir survécu aux chats, au labyrinthe, et au boss final...</p>
+
+<button onclick="resetGame()" style="margin-top:20px;">🔄 Rejouer</button>
+
+</div>
+`;
+}
+
+/* ===== END ===== */
+
+function renderEnd(){
+app.innerHTML = `
+<h1>🏆 Fin Test</h1>
+<button onclick="resetGame()">Rejouer</button>
+`;
+}
+
+function resetGame(){
+gameMode = "intro";
+render();
+}
+
+/* ===== START ===== */
+
+render();
+setInterval(()=>{
+if(gameMode==="mario"){
+moveEnemy();
+drawMarioWorld();
+}
+},50);
+
+</script>
+
+</body>
+</html>
